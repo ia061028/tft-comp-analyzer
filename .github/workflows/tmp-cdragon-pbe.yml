@@ -15,19 +15,19 @@ jobs:
           mkdir -p snapshots/pbe
           B=https://raw.communitydragon.org
           for p in \
-            pbe/cdragon/tft/en_us.json pbe/cdragon/tft/ja_jp.json \
-            latest/cdragon/tft/ja_jp.json \
-            pbe/game/en_us/data/menu/en_us/tft.stringtable.json \
-            pbe/game/ja_jp/data/menu/ja_jp/tft.stringtable.json \
-            pbe/game/data/menu/en_us/tft.stringtable.json \
-            pbe/game/data/maps/shipping/map22/map22.bin.json \
-            pbe/content-metadata.json latest/content-metadata.json ; do
+            latest/game/ja_jp/data/menu/ja_jp/tft.stringtable.json \
+            latest/game/en_us/data/menu/en_us/tft.stringtable.json \
+            pbe/game/ja_jp/data/menu/en_us/tft.stringtable.json ; do
             out=snapshots/pbe/$(echo "$p" | tr '/' '_')
             code=$(curl -sL -w '%{http_code}' -o "$out" "$B/$p")
-            echo "$code $(stat -c %s "$out") $p" | tee -a snapshots/pbe/index.txt
+            echo "$code $(stat -c %s "$out") $p" | tee -a snapshots/pbe/index2.txt
             if [ "$code" = 200 ]; then gzip -9 "$out"; else rm -f "$out"; fi
           done
-          curl -sL "$B/pbe/game/" | grep -o 'href="[^"]*"' | head -200 > snapshots/pbe/listing-game.txt || true
+          curl -sL "$B/json/" > snapshots/pbe/listing-json.txt || true
+          curl -sL "$B/pbe/game/ja_jp/data/menu/" > snapshots/pbe/listing-pbe-ja-menu.txt || true
+          curl -sL "$B/latest/game/ja_jp/data/menu/" > snapshots/pbe/listing-latest-ja-menu.txt || true
+          curl -sL "$B/pbe/game/data/maps/shipping/map22/" > snapshots/pbe/listing-map22.txt || true
+          git rm -q --cached snapshots/pbe/*.gz || true; rm -f snapshots/pbe/pbe_game_data_maps* snapshots/pbe/*cdragon_tft*
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add snapshots && git commit -m "chore: cdragon pbe snapshot" && git push
