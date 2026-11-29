@@ -1,0 +1,33 @@
+name: tmp-cdragon-pbe
+on:
+  push:
+    branches: [claude/project-thread-jjbgm5]
+    paths: ['.github/workflows/tmp-cdragon-pbe.yml']
+permissions:
+  contents: write
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -u
+          mkdir -p snapshots/pbe
+          B=https://raw.communitydragon.org
+          for p in \
+            pbe/cdragon/tft/en_us.json pbe/cdragon/tft/ja_jp.json \
+            latest/cdragon/tft/ja_jp.json \
+            pbe/game/en_us/data/menu/en_us/tft.stringtable.json \
+            pbe/game/ja_jp/data/menu/ja_jp/tft.stringtable.json \
+            pbe/game/data/menu/en_us/tft.stringtable.json \
+            pbe/game/data/maps/shipping/map22/map22.bin.json \
+            pbe/content-metadata.json latest/content-metadata.json ; do
+            out=snapshots/pbe/$(echo "$p" | tr '/' '_')
+            code=$(curl -sL -w '%{http_code}' -o "$out" "$B/$p")
+            echo "$code $(stat -c %s "$out") $p" | tee -a snapshots/pbe/index.txt
+            if [ "$code" = 200 ]; then gzip -9 "$out"; else rm -f "$out"; fi
+          done
+          curl -sL "$B/pbe/game/" | grep -o 'href="[^"]*"' | head -200 > snapshots/pbe/listing-game.txt || true
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add snapshots && git commit -m "chore: cdragon pbe snapshot" && git push
