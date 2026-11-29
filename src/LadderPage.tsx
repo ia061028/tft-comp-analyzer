@@ -3,7 +3,7 @@ import type { StatsFile, TraitInfo } from '../shared/types'
 import { pickName, t, type Lang } from './lib/i18n'
 import { DEFAULT_STATS_FILE, loadStatsHead } from './lib/data'
 import { activeTier, buildPlannerCode, isUniqueTrait, styleClasses } from './lib/format'
-import { LADDER_REWARDS, TEAM_SIZE_STEP, candidateUnits, splitGranters, type LadderData } from './lib/ladder'
+import { LADDER_REWARDS, TEAM_SIZE_STEP, candidateUnits, hasTraitLadder, splitGranters, type LadderData } from './lib/ladder'
 import type { LadderRequest, LadderResponse, WireStep } from './lib/ladder.worker'
 import { SiteNav } from './components/SiteNav'
 
@@ -172,7 +172,7 @@ export default function LadderPage() {
           <span className="h-5 w-1 shrink-0 rounded-full bg-gold" aria-hidden />
           <h1 className="truncate text-base font-extrabold tracking-tight text-ink md:text-lg">{t(lang, 'title')}</h1>
         </div>
-        <SiteNav current="ladder" lang={lang} />
+        <SiteNav current="ladder" lang={lang} setNumber={stats?.setNumber} />
         <button
           type="button"
           onClick={() => setLang((l) => (l === 'ja' ? 'en' : 'ja'))}
@@ -203,7 +203,16 @@ export default function LadderPage() {
           </div>
         )}
 
-        {stats && data && (
+        {stats && !hasTraitLadder(stats.setNumber) && (
+          <p className="text-sm text-muted">
+            {t(lang, 'ladderUnavailable').replace('{n}', String(stats.setNumber))}{' '}
+            <a href="/" className="text-gold underline-offset-2 hover:underline">
+              {t(lang, 'navComps')}
+            </a>
+          </p>
+        )}
+
+        {stats && data && hasTraitLadder(stats.setNumber) && (
           <>
             <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:gap-8">
               <section className="flex min-w-0 flex-1 flex-col gap-2" aria-label={t(lang, 'ladderEmblems')}>

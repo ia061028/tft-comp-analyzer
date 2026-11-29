@@ -11,6 +11,17 @@ import { isUniqueTrait } from './format'
  * セットが変われば辞書が変わるだけで、ここは書き換えない（trait-grant-inference と同じ方針）。
  */
 
+/**
+ * 特性ラダーのオーグメントがあるセット。オーグメントは API にもゲームデータの辞書にも出ないので、
+ * ここだけはセット番号で持つ。次のセットにも残っていればここに足す。
+ * 無いセットでは、ラダーのページと構成一覧の「特性ラダー」まとめを出さない。
+ */
+export const LADDER_SETS: ReadonlySet<number> = new Set([18])
+
+export function hasTraitLadder(setNumber: number | undefined): boolean {
+  return setNumber === undefined || LADDER_SETS.has(setNumber)
+}
+
 export interface LadderData {
   units: UnitInfo[]
   traits: TraitInfo[]

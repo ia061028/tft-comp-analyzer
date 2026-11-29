@@ -204,7 +204,7 @@ export default function StatsPage() {
           <span className="h-5 w-1 shrink-0 rounded-full bg-gold" aria-hidden />
           <h1 className="truncate text-base font-extrabold tracking-tight text-ink md:text-lg">{t(lang, 'title')}</h1>
         </div>
-        <SiteNav current="stats" lang={lang} />
+        <SiteNav current="stats" lang={lang} setNumber={file?.setNumber} />
         <div className="ml-auto flex items-center gap-4 text-xs">
           {view && (
             <div className="hidden flex-col items-end sm:flex">
