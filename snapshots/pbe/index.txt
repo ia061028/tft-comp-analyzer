@@ -1,0 +1,9 @@
+200 24184714 pbe/cdragon/tft/en_us.json
+200 25006236 pbe/cdragon/tft/ja_jp.json
+200 25006233 latest/cdragon/tft/ja_jp.json
+200 24876315 pbe/game/en_us/data/menu/en_us/tft.stringtable.json
+404 162 pbe/game/ja_jp/data/menu/ja_jp/tft.stringtable.json
+404 162 pbe/game/data/menu/en_us/tft.stringtable.json
+200 70465389 pbe/game/data/maps/shipping/map22/map22.bin.json
+200 61 pbe/content-metadata.json
+200 74 latest/content-metadata.json
