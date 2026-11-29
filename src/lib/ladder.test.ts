@@ -5,6 +5,7 @@ import {
   bestBoard,
   buildRoute,
   candidateUnits,
+  hasTraitLadder,
   emblemGain,
   evaluateBoard,
   maxCostAt,
@@ -211,4 +212,10 @@ test('emblemGain: 使っても種類数が増えない紋章は 0', () => {
   const g = emblemGain(data, { size: 2, allowFive: false }, 1)
   assert.equal(g.gain, g.withIt.active - g.without.active)
   assert.ok(g.gain >= 0)
+})
+
+test('hasTraitLadder: セット18だけ、セット不明（読み込み前）は出す', () => {
+  assert.equal(hasTraitLadder(18), true)
+  assert.equal(hasTraitLadder(19), false)
+  assert.equal(hasTraitLadder(undefined), true)
 })
