@@ -1,9 +1,16 @@
 // Community Dragon の TFT 静的データから紋章/トレイト/ユニット/アイテム辞書を取得する。
 // 構造判定は en_us を一次情報とし、表示名は ja_jp も取得して両言語を保持する。
 
+import { extractUnlocks, stringEntries, type UnlockInfo } from './unlocks.ts'
+
 const CDRAGON_URL = 'https://raw.communitydragon.org/latest/cdragon/tft/en_us.json'
 const CDRAGON_URL_JA = 'https://raw.communitydragon.org/latest/cdragon/tft/ja_jp.json'
 // チームプランナーのチャンピオン定義（公式バイト値 team_planner_code を含む）。
+// アンロック制チャンピオンの解放条件（ゲームデータのビンと TFT 文字列表）。collector/unlocks.ts 参照。
+// ja の文字列表は game/ja_jp/data/menu/**en_us**/ に置かれている（CDragon の配置がそうなっている）。
+const MAP22_BIN_URL = 'https://raw.communitydragon.org/latest/game/data/maps/shipping/map22/map22.bin.json'
+const STRINGS_EN_URL = 'https://raw.communitydragon.org/latest/game/en_us/data/menu/en_us/tft.stringtable.json'
+const STRINGS_JA_URL = 'https://raw.communitydragon.org/latest/game/ja_jp/data/menu/en_us/tft.stringtable.json'
 const TEAMPLANNER_URL =
   'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftchampions-teamplanner.json'
 
@@ -182,7 +189,7 @@ export interface StaticData {
   /** apiName → 表示名(en/ja)・アイコンURL・発動ティア([minUnits, style] 昇順) */
   traits: Map<string, { name: string; nameJa: string; icon: string; tiers: [number, number][] }>
   /** champions apiName → 表示名(en/ja)・コスト・アイコンURL・プランナーcode・所持トレイト(apiName) */
-  units: Map<string, { name: string; nameJa: string; cost: number; icon: string; code: number; traits: string[] }>
+  units: Map<string, { name: string; nameJa: string; cost: number; icon: string; code: number; traits: string[]; unlock?: UnlockInfo }>
   /**
    * 紋章 apiName → 表示名・解決済み traitApi・アイコンURL。
    * traitApi は表示/クラスタ参照用の単一トレイト（先頭の解決トレイト）。
@@ -222,6 +229,29 @@ async function fetchJaNames(
     // ネットワーク等の失敗時は en 名にフォールバック（空マップを返す）。
   }
   return { traits, units, items }
+}
+
+/**
+ * 解放条件を取得する。取れなければ空（表示が出ないだけで集計は続ける）。
+ * ビンは 70MB ほどあるので、使い終わったら参照を捨てる。
+ */
+async function fetchUnlocks(setNumber: number, warnings: string[]): Promise<Map<string, UnlockInfo>> {
+  try {
+    const [binRes, enRes, jaRes] = await Promise.all([fetch(MAP22_BIN_URL), fetch(STRINGS_EN_URL), fetch(STRINGS_JA_URL)])
+    if (!binRes.ok || !enRes.ok) {
+      warnings.push(`解放条件を取得できない（map22.bin ${binRes.status} / 文字列表 ${enRes.status}）`)
+      return new Map()
+    }
+    const en = stringEntries(await enRes.json())
+    const ja = jaRes.ok ? stringEntries(await jaRes.json()) : {}
+    if (!jaRes.ok) warnings.push(`解放条件の日本語文を取得できない（${jaRes.status}）。英語文で代用`)
+    const r = extractUnlocks(await binRes.json(), en, ja, setNumber)
+    warnings.push(...r.warnings)
+    return r.unlocks
+  } catch (e) {
+    warnings.push(`解放条件の取得に失敗: ${e instanceof Error ? e.message : String(e)}`)
+    return new Map()
+  }
 }
 
 interface TeamPlannerChampion {
@@ -333,7 +363,8 @@ export async function getStaticData(recordTraitNames: Set<string>): Promise<Stat
 
   // units（champions）。プランナーcode は公式の team_planner_code を使う（en_us の並びからは導けない）。
   const plannerCodes = await fetchPlannerCodes(setNumber)
-  const units = new Map<string, { name: string; nameJa: string; cost: number; icon: string; code: number; traits: string[] }>()
+  const unlocks = await fetchUnlocks(setNumber, warnings)
+  const units = new Map<string, { name: string; nameJa: string; cost: number; icon: string; code: number; traits: string[]; unlock?: UnlockInfo }>()
   for (const c of chosen.champions ?? []) {
     if (!c.apiName) continue
     const icon = iconUrl(c.squareIcon ?? c.tileIcon ?? c.icon)
@@ -351,7 +382,13 @@ export async function getStaticData(recordTraitNames: Set<string>): Promise<Stat
       icon,
       code: plannerCodes.get(c.apiName) ?? 0,
       traits: unitTraits,
+      unlock: unlocks.get(c.apiName),
     })
+  }
+
+  if (unlocks.size > 0) {
+    const unmatched = [...unlocks.keys()].filter((api) => !units.has(api))
+    if (unmatched.length > 0) warnings.push(`解放条件はあるが辞書に無いユニット: ${unmatched.sort().join(', ')}`)
   }
 
   // emblems。付与トレイトが選定セットのトレイトに解決できるものだけを紋章として採用する。

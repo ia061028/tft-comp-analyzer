@@ -78,6 +78,12 @@ export interface UnitInfo {
   code: number
   /** このユニットが所持するトレイト（traits 配列インデックス）。発動数の算出に使う。 */
   traits: number[]
+  /**
+   * アンロック制チャンピオンの解放条件（ゲームデータ由来。collector/unlocks.ts）。
+   * 解放の要らない駒・解放機構の無いセットでは無い。
+   * lv = 必要なプレイヤーレベル、en/ja = 条件文（複数あれば並べる）。
+   */
+  unlock?: { lv?: number; en: string[]; ja: string[] }
 }
 
 export interface ItemInfo {
