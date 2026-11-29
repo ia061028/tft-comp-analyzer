@@ -1,0 +1,3 @@
+404 162 latest/game/ja_jp/data/menu/ja_jp/tft.stringtable.json
+200 24869932 latest/game/en_us/data/menu/en_us/tft.stringtable.json
+200 26779661 pbe/game/ja_jp/data/menu/en_us/tft.stringtable.json
