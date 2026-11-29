@@ -11,6 +11,7 @@ import { UnitGrid } from './components/UnitGrid'
 import { CompList } from './components/CompList'
 import { SegmentedControl } from './components/SegmentedControl'
 import { SiteNav } from './components/SiteNav'
+import { hasTraitLadder } from './lib/ladder'
 import type { SortKey } from './lib/format'
 
 type SizeKey = 'all' | '7' | '8' | '9' | '10'
@@ -58,7 +59,7 @@ function App() {
   const [bronzeMode, setBronzeMode] = useState(false)
   // 特性ラダー（ゲーム内機構）用: 発動している特性の種類数でまとめる。生涯ブロンズとは
   // 数える対象が違うだけの近い軸なので、同時に ON にしても意味がない。片方を押すと他方は切る。
-  const [ladderMode, setLadderMode] = useState(false)
+  const [ladderPicked, setLadderMode] = useState(false)
   // 絞り込み。既定はどれも「絞らない」（採用数だけは下限 1 ＝ 全行が通る）。
   // 閾値は**画面に出ている数字**に対して効かせる（並べ替えの縮約値ではない）。
   const [minN, setMinN] = useState(1)
@@ -227,6 +228,9 @@ function App() {
   }
 
   const stats = load.stats
+  // 特性ラダーの無いセット（またはそのパッチを選んだとき）は、まとめ方の選択肢から外す。
+  const ladderAvailable = hasTraitLadder(stats.setNumber)
+  const ladderMode = ladderPicked && ladderAvailable
 
   const addEmblem = (index: number) => setSelection((s) => [...s, index])
   const removeEmblem = (index: number) =>
@@ -291,7 +295,7 @@ function App() {
             {t(lang, 'title')}
           </h1>
         </div>
-        <SiteNav current="comps" lang={lang} />
+        <SiteNav current="comps" lang={lang} setNumber={stats.setNumber} />
         {/* セットとパッチはモバイルでは畳んだフィルタ帯に出るので、ここでは出さない。 */}
         <div className="hidden items-center gap-2 md:flex">
           <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-inset ring-line">
@@ -445,7 +449,7 @@ function App() {
               }}
               options={[
                 { key: 'none', label: t(lang, 'groupNone') },
-                { key: 'ladder', label: t(lang, 'ladderMode'), accent: 'gold' },
+                ...(ladderAvailable ? [{ key: 'ladder' as const, label: t(lang, 'ladderMode'), accent: 'gold' as const }] : []),
                 { key: 'bronze', label: t(lang, 'bronzeMode'), accent: 'bronze' },
               ]}
             />
