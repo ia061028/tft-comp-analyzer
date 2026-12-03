@@ -1,7 +1,8 @@
 import type { UnitInfo } from '../../shared/types'
-import { pickName, type Lang } from '../lib/i18n'
+import { pickName, t, type Lang } from '../lib/i18n'
 import { markLabel, unitsByCost, type UnitMark, type UnitMarks } from '../lib/unitFilter'
 import { Tip } from './Tip'
+import { LockIcon, UnitTipLabel, UnlockList } from './UnlockInfo'
 
 interface UnitGridProps {
   units: UnitInfo[]
@@ -32,7 +33,7 @@ export function UnitTile({
     <button
       type="button"
       data-cost={unit.cost}
-      aria-label={markLabel(lang, name, mark)}
+      aria-label={unit.unlock ? `${markLabel(lang, name, mark)} (${t(lang, 'unlockTitle')})` : markLabel(lang, name, mark)}
       onClick={() => onCycle(unit.api)}
       onContextMenu={(e) => {
         e.preventDefault()
@@ -47,6 +48,12 @@ export function UnitTile({
       className={`utile ${mark === 'use' ? 'utile--use' : mark === 'avoid' ? 'utile--avoid' : ''}`}
     >
       <img src={unit.icon} alt="" loading="lazy" />
+      {/* 解放が必要な駒。条件は吹き出しと、選択面の下の一覧で読む。 */}
+      {unit.unlock && (
+        <span className="utile__lock" aria-hidden>
+          <LockIcon />
+        </span>
+      )}
       {/* 印は角のバッジで示す。紋章タイルの個数バッジと同じ位置・同じ形。
           枠の色だけに頼ると、5コスト（金枠）の「使う」が見分けられない。 */}
       {mark && (
@@ -71,7 +78,10 @@ export function UnitGrid({ units, marks, lang, onCycle, onUnmark }: UnitGridProp
       {unitsByCost(units, lang).map((row) => (
         <div key={row[0].cost} className="ugrid__row">
           {row.map((unit) => (
-            <Tip key={unit.api} label={markLabel(lang, pickName(lang, unit), marks.get(unit.api))}>
+            <Tip
+              key={unit.api}
+              label={<UnitTipLabel name={markLabel(lang, pickName(lang, unit), marks.get(unit.api))} unit={unit} lang={lang} />}
+            >
               <UnitTile
                 unit={unit}
                 mark={marks.get(unit.api)}
@@ -83,6 +93,7 @@ export function UnitGrid({ units, marks, lang, onCycle, onUnmark }: UnitGridProp
           ))}
         </div>
       ))}
+      <UnlockList units={units} lang={lang} />
     </div>
   )
 }

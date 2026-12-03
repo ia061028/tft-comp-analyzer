@@ -808,7 +808,9 @@ export function createStatsBuilder(staticData: StaticData, opts: StatsBuilderOpt
       const traitIdxs = u.traits
         .map((t) => traitIndex.get(t))
         .filter((x): x is number => x !== undefined)
-      return { api, name: u.name, nameJa: u.nameJa, cost: u.cost, icon: u.icon, code: u.code, traits: traitIdxs }
+      const out: UnitInfo = { api, name: u.name, nameJa: u.nameJa, cost: u.cost, icon: u.icon, code: u.code, traits: traitIdxs }
+      if (u.unlock) out.unlock = { ...(u.unlock.level ? { lv: u.unlock.level } : {}), en: u.unlock.en, ja: u.unlock.ja }
+      return out
     })
 
     const emblemApisSorted = [...usedEmblemApis].sort((a, b) => {

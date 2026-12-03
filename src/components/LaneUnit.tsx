@@ -4,6 +4,7 @@ import { costBorder, grantChoicesTip, starColor } from '../lib/format'
 import { pickName, type Lang } from '../lib/i18n'
 import { RecipeLabel } from './RecipeLabel'
 import { Tip } from './Tip'
+import { UnitTipLabel } from './UnlockInfo'
 
 interface LaneUnitProps {
   stats: StatsFile
@@ -86,7 +87,13 @@ export function LaneUnit({ stats, unitIdx, pick, hint, comp, holders, choices = 
          */}
         <Tip
           className="lane__box"
-          label={`${star > 0 ? `${unitName} ★${star}` : unitName}${grantChoicesTip(choices, traits, lang)}`}
+          label={
+            <UnitTipLabel
+              name={`${star > 0 ? `${unitName} ★${star}` : unitName}${grantChoicesTip(choices, traits, lang)}`}
+              unit={unit}
+              lang={lang}
+            />
+          }
         >
           <img
             src={unit.icon}
