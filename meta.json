@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "routes": {
+    "sea": {
+      "lastRunStartedAt": 1796456326
+    },
+    "americas": {
+      "lastRunStartedAt": 1796456326
+    },
+    "asia": {
+      "lastRunStartedAt": 1796456326
+    },
+    "europe": {
+      "lastRunStartedAt": 1796456326
+    }
+  },
+  "collectSince": 1787702400
+}
