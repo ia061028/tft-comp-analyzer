@@ -354,3 +354,14 @@ npm run data:seal   # 収集せずに封印と保持適用だけ行う（移行�
   （パイプ流し込みは PowerShell 5.1 環境で BOM/改行混入の恐れがあるため `--body` を使う。）
 - 現在のキーは **TFT 承認済みパーソナルキー**（2026-09-13 承認）で、有効期限は無い。レート上限は開発キーと同じ `100:120,20:1`。再生成時や Riot による無効化時は上記の no-op パスに入り、スティッキー issue で可視化される。
 - Riot の Personal/Production キー承認は**ゲーム単位スコープ**。当キーは TFT 専用で、LoL のエンドポイント（例 `lol/status/v4`）は 403 になるのが正常。コレクタが使うのは `tft/league/v1/*` と `tft/match/v1/*` だけなので影響しない。
+
+## アンロック制チャンピオンの解放条件（`UnitInfo.unlock`）
+
+CDragon の `cdragon/tft/*.json` には解放条件が載らないので、`collector/unlocks.ts` がゲームデータの生ビン
+（`latest/game/data/maps/shipping/map22/map22.bin.json`）と TFT 文字列表（en / ja）から取り出す。
+
+- ランク戦の `TFTSetData`（name が `TFTSet{n}` ちょうど）から解放データの入れ物を辿り、`TftUnlockableChampionData` ごとに
+  条件文キー（`DescriptionTra`）を文字列表で引き、`@RequiredValue@` を埋める。PvE などの変種は条件が違うので読まない。
+- ハッシュ名のフィールドはキー名に頼らず形で探す（CDragon が名前を解決すると改名されるため）。ユニット名はハードコードしない。
+- 取得に失敗しても集計は止めない（警告に出し、表示が出ないだけ）。
+- フロントはチャンピオンの選択面のタイルに鍵の印、吹き出しと選択面の下の一覧に条件文を出す（`src/components/UnlockInfo.tsx`）。
