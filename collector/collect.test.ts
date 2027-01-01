@@ -184,16 +184,20 @@ test('samplePool: 上限以下はそのまま（順序保持）、超えたら�
 })
 
 test('collectStartTime: 配信済みの直近 collectPatchesBack パッチの配信開始（既定は最新パッチのみ）', () => {
-  const since = (i: number) => Math.floor(entryEarliestSinceMs(config.patchSchedule[i]) / 1000)
-  // 1パッチ目の途中: 最新の配信済みは1つ目 → セット開始と同じ。
-  const early = Date.parse(config.patchSchedule[0].since) + 86400_000
-  assert.equal(collectStartTime(early), Math.max(config.collectSinceEpoch, since(0)))
-  // 2パッチ目の途中: 2つ目の配信開始が下限（1つ目の試合は取りに行かない）。
-  const mid = Date.parse(config.patchSchedule[1].since) + 86400_000
-  const idxMid = Math.max(0, 2 - config.collectPatchesBack)
-  assert.equal(collectStartTime(mid), Math.max(config.collectSinceEpoch, since(idxMid)))
+  // collectStartTime は patchSchedule の最大セットのエントリだけを見る（旧セットは収集対象外）。
+  // スケジュールが複数セットにまたがっても成り立つよう、最大セットの中で並べて確かめる。
+  const major = (e: { patch: string }) => Number(e.patch.split('.')[0])
+  const latestSet = Math.max(...config.patchSchedule.map(major))
+  const entries = config.patchSchedule.filter((e) => major(e) === latestSet)
+  const since = (i: number) => Math.floor(entryEarliestSinceMs(entries[i]) / 1000)
+  // 各エントリの配信翌日: そこから collectPatchesBack 個前のエントリの配信開始が下限になる。
+  entries.forEach((entry, i) => {
+    const nowMs = Date.parse(entry.since) + 86400_000
+    const idx = Math.max(0, i + 1 - config.collectPatchesBack)
+    assert.equal(collectStartTime(nowMs), Math.max(config.collectSinceEpoch, since(idx)))
+  })
   // 遠い未来（全エントリ配信済み）: 末尾から collectPatchesBack 番目の since。
   const far = Date.parse('2099-01-01T00:00:00Z')
-  const idx = Math.max(0, config.patchSchedule.length - config.collectPatchesBack)
+  const idx = Math.max(0, entries.length - config.collectPatchesBack)
   assert.equal(collectStartTime(far), Math.max(config.collectSinceEpoch, since(idx)))
 })
